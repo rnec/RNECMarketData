@@ -5,28 +5,49 @@
 :root{--verde:#00e658;--fundo:#0b0f13;--card:#131a21;--linha:#24303b;--texto:#e6edf3;--suave:#8b98a5}
 *{box-sizing:border-box}body{font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--fundo);color:var(--texto);margin:0}
 main{max-width:920px;margin:0 auto;padding:32px 20px}header{display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--verde);padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap}
-header img{height:56px}h1{font-size:20px;margin:0;font-weight:600}header small,small{color:var(--suave)}
-#abas{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}button{font:inherit;background:var(--card);color:var(--texto);border:1px solid var(--linha);border-radius:6px;padding:5px 12px;cursor:pointer}button:hover,button.on{border-color:var(--verde);color:var(--verde)}
-ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-li a{display:block;background:var(--card);border:1px solid var(--linha);border-radius:6px;padding:8px 10px;color:var(--texto);text-decoration:none}li a:hover{border-color:var(--verde)}li small{display:block;font-size:11px}
-code{color:var(--suave);font-size:12px}
+header img{height:56px}h1{font-size:20px;margin:0;font-weight:600}small{color:var(--suave)}
+#ativos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+#ativos button{font:inherit;text-align:left;background:var(--card);color:var(--texto);border:1px solid var(--linha);border-radius:10px;padding:14px 16px;cursor:pointer}
+#ativos button b{display:block;font-size:24px}#ativos button.on{border-color:var(--verde)}#ativos button.on b{color:var(--verde)}
+details{border-left:1px solid var(--linha);padding-left:14px;margin:4px 0}
+summary{cursor:pointer;padding:6px 0;font-weight:600}summary small{font-weight:400;margin-left:8px}
+.rolar{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--linha);white-space:nowrap}th{color:var(--suave);font-weight:500;font-size:12px}
+td:nth-child(4),th:nth-child(4){text-align:right}td:last-child{text-align:right}
+a.baixar{display:inline-block;border:1px solid var(--verde);color:var(--verde);border-radius:6px;padding:3px 12px;text-decoration:none}a.baixar:hover{background:var(--verde);color:var(--fundo)}
+code{color:var(--suave);font-size:12px}footer{margin-top:28px;border-top:1px solid var(--linha);padding-top:12px}
+@media(max-width:520px){#ativos button b{font-size:19px}#ativos small{font-size:11px}}
 </style></head>
 <body><main>
-<header><img src="logo-rnec.png" alt="RNEC"><div><h1>Market Data</h1><small>Barras de 1 segundo por contrato e pregão · WIN, WDO e BIT</small></div></header>
-<p>Arquivos usados no replay do RNEC Trade Terminal (CSV compactado, sem cabeçalho):<br><code>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</code></p>
-<div id="abas"></div><p><small id="i"></small></p><ul id="d"></ul>
+<header><img src="logo-rnec.png" alt="RNEC"><div><h1>Market Data</h1><small>Barras de 1 segundo por pregão</small></div></header>
+<div id="ativos"></div>
+<div id="arvore"><small>Carregando…</small></div>
+<footer><small>CSV compactado (gzip), sem cabeçalho:</small><br><code>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</code></footer>
 <script>
 const repo = 'rnec/RNECMarketData', $ = (id) => document.getElementById(id);
+const ATIVOS = { WIN: 'Mini índice', WDO: 'Mini dólar', BIT: 'Futuro de bitcoin' };
+const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const br = (d) => d.split('-').reverse().join('/');
+const tam = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const linha = (p) => `<tr><td>${br(p.dia)}</td><td>${p.c}</td><td>${p.q ? 'BID / ASK + último negócio' : 'Último negócio'}</td><td>${tam(p.b)}</td><td><a class="baixar" href="https://github.com/${repo}/releases/download/dias-${p.dia.slice(0, 7)}/${p.c}_${p.dia}.csv.gz">Baixar</a></td></tr>`;
+const tabela = (l) => `<div class="rolar"><table><thead><tr><th>Data</th><th>Ativo</th><th>Cotações</th><th>Tamanho</th><th></th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>`;
 fetch(`https://raw.githubusercontent.com/${repo}/main/indice.json`).then((r) => r.json()).then((ind) => {
-  const ver = (c) => {
-    const dias = Object.entries(ind.contratos[c]).sort().reverse();
-    for (const b of $('abas').children) b.classList.toggle('on', b.textContent === c);
-    $('i').textContent = `${c}: ${dias.length} pregões`;
-    $('d').innerHTML = dias.map(([d, x]) => `<li><a href="https://github.com/${repo}/releases/download/dias-${d.slice(0, 7)}/${c}_${d}.csv.gz">${d.split('-').reverse().join('/')}<small>${Math.round(x.b / 1024)} KB${x.q ? ' · BID/ASK' : ''}</small></a></li>`).join('');
+  const dados = { WIN: [], WDO: [], BIT: [] };
+  for (const [c, dias] of Object.entries(ind.contratos)) for (const [dia, x] of Object.entries(dias)) (dados[c.slice(0, 3)] || []).push({ c, dia, ...x });
+  for (const l of Object.values(dados)) l.sort((a, b) => b.dia.localeCompare(a.dia));
+  const agrupar = (l, n) => l.reduce((m, p) => m.set(p.dia.slice(0, n), [...(m.get(p.dia.slice(0, n)) || []), p]), new Map());
+  const ver = (a) => {
+    for (const b of $('ativos').children) b.classList.toggle('on', b.dataset.a === a);
+    $('arvore').innerHTML = [...agrupar(dados[a], 4)].map(([ano, doAno], i) => `<details${i ? '' : ' open'}><summary>${ano}<small>${doAno.length} pregões</small></summary>${
+      [...agrupar(doAno, 7)].map(([mes, doMes], j) => `<details${i || j ? '' : ' open'}><summary>${MES[Number(mes.slice(5)) - 1]}<small>${doMes.length} pregões</small></summary>${tabela(doMes)}</details>`).join('')
+    }</details>`).join('') || '<small>Sem pregões.</small>';
   };
-  // contratos com pregão mais recente primeiro
-  const lista = Object.keys(ind.contratos).sort((a, b) => Object.keys(ind.contratos[b]).sort().pop().localeCompare(Object.keys(ind.contratos[a]).sort().pop()) || a.localeCompare(b));
-  for (const c of lista) { const b = document.createElement('button'); b.textContent = c; b.onclick = () => ver(c); $('abas').append(b); }
-  ver(lista[0]);
-}).catch(() => { $('i').textContent = 'Índice ainda não publicado.'; });
+  for (const [a, nome] of Object.entries(ATIVOS)) {
+    const b = document.createElement('button'), l = dados[a];
+    b.dataset.a = a; b.onclick = () => ver(a);
+    b.innerHTML = `<b>${a}</b>${nome}<br><small>${l.length} pregões${l.length ? ` · até ${br(l[0].dia)}` : ''}</small>`;
+    $('ativos').append(b);
+  }
+  ver('WIN');
+}).catch(() => { $('arvore').innerHTML = '<small>Índice indisponível no momento.</small>'; });
 </script></main></body></html>
