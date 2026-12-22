@@ -22,7 +22,7 @@ code{color:var(--suave);font-size:12px}footer{margin-top:28px;border-top:1px sol
 <header><img src="logo-rnec.png" alt="RNEC"><div><h1>Market Data</h1><small>Barras de 1 segundo por pregão</small></div></header>
 <div id="ativos"></div>
 <div id="arvore"><small>Carregando…</small></div>
-<footer><small>CSV compactado (gzip), sem cabeçalho:</small><br><code>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</code></footer>
+<footer><small>CSV compactado (gzip), com cabeçalho; bid e ask ficam vazios quando não há cotação:</small><br><code>contrato, data_utc, data_brasilia, ms, abertura, maxima, minima, fechamento, volume, negocios, bid, ask</code></footer>
 <script>
 const repo = 'rnec/RNECMarketData', $ = (id) => document.getElementById(id);
 const ATIVOS = { WIN: 'Mini índice', WDO: 'Mini dólar', BIT: 'Futuro de bitcoin' };
