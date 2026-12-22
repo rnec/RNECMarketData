@@ -1,20 +1,32 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RNEC Market Data</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1419;color:#d8dee6;max-width:860px;margin:0 auto;padding:24px}a{color:#6cb6ff}select{font:inherit;padding:4px 8px;background:#1b232c;color:inherit;border:1px solid #33404d;border-radius:4px}ul{columns:3 160px;padding-left:18px}small{color:#8b98a5}</style></head>
-<body><h1>RNEC Market Data</h1>
-<p>Barras de 1 segundo por contrato e pregão (WIN, WDO e BIT), usadas no replay do RNEC Trade Terminal. Cada arquivo é um CSV compactado, sem cabeçalho:<br>
-<small>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</small></p>
-<p><select id="c"></select> <small id="i"></small></p><ul id="d"></ul>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+:root{--verde:#00e658;--fundo:#0b0f13;--card:#131a21;--linha:#24303b;--texto:#e6edf3;--suave:#8b98a5}
+*{box-sizing:border-box}body{font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--fundo);color:var(--texto);margin:0}
+main{max-width:920px;margin:0 auto;padding:32px 20px}header{display:flex;align-items:center;gap:18px;border-bottom:2px solid var(--verde);padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap}
+header img{height:56px}h1{font-size:20px;margin:0;font-weight:600}header small,small{color:var(--suave)}
+#abas{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}button{font:inherit;background:var(--card);color:var(--texto);border:1px solid var(--linha);border-radius:6px;padding:5px 12px;cursor:pointer}button:hover,button.on{border-color:var(--verde);color:var(--verde)}
+ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+li a{display:block;background:var(--card);border:1px solid var(--linha);border-radius:6px;padding:8px 10px;color:var(--texto);text-decoration:none}li a:hover{border-color:var(--verde)}li small{display:block;font-size:11px}
+code{color:var(--suave);font-size:12px}
+</style></head>
+<body><main>
+<header><img src="logo-rnec.png" alt="RNEC"><div><h1>Market Data</h1><small>Barras de 1 segundo por contrato e pregão · WIN, WDO e BIT</small></div></header>
+<p>Arquivos usados no replay do RNEC Trade Terminal (CSV compactado, sem cabeçalho):<br><code>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</code></p>
+<div id="abas"></div><p><small id="i"></small></p><ul id="d"></ul>
 <script>
 const repo = 'rnec/RNECMarketData', $ = (id) => document.getElementById(id);
 fetch(`https://raw.githubusercontent.com/${repo}/main/indice.json`).then((r) => r.json()).then((ind) => {
-  const sel = $('c');
-  for (const c of Object.keys(ind.contratos).sort()) sel.add(new Option(c, c));
-  const ver = () => {
-    const dias = Object.entries(ind.contratos[sel.value]).sort().reverse();
-    $('i').textContent = `${dias.length} pregões`;
-    $('d').innerHTML = dias.map(([d, x]) => `<li><a href="https://github.com/${repo}/releases/download/dias-${d.slice(0, 7)}/${sel.value}_${d}.csv.gz">${d.split('-').reverse().join('/')}</a>${x.q ? ' <small>BID/ASK</small>' : ''}</li>`).join('');
+  const ver = (c) => {
+    const dias = Object.entries(ind.contratos[c]).sort().reverse();
+    for (const b of $('abas').children) b.classList.toggle('on', b.textContent === c);
+    $('i').textContent = `${c}: ${dias.length} pregões`;
+    $('d').innerHTML = dias.map(([d, x]) => `<li><a href="https://github.com/${repo}/releases/download/dias-${d.slice(0, 7)}/${c}_${d}.csv.gz">${d.split('-').reverse().join('/')}<small>${Math.round(x.b / 1024)} KB${x.q ? ' · BID/ASK' : ''}</small></a></li>`).join('');
   };
-  sel.onchange = ver; ver();
+  // contratos com pregão mais recente primeiro
+  const lista = Object.keys(ind.contratos).sort((a, b) => Object.keys(ind.contratos[b]).sort().pop().localeCompare(Object.keys(ind.contratos[a]).sort().pop()) || a.localeCompare(b));
+  for (const c of lista) { const b = document.createElement('button'); b.textContent = c; b.onclick = () => ver(c); $('abas').append(b); }
+  ver(lista[0]);
 }).catch(() => { $('i').textContent = 'Índice ainda não publicado.'; });
-</script></body></html>
+</script></main></body></html>
