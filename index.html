@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RNEC Market Data</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1419;color:#d8dee6;max-width:860px;margin:0 auto;padding:24px}a{color:#6cb6ff}select{font:inherit;padding:4px 8px;background:#1b232c;color:inherit;border:1px solid #33404d;border-radius:4px}ul{columns:3 160px;padding-left:18px}small{color:#8b98a5}</style></head>
+<body><h1>RNEC Market Data</h1>
+<p>Barras de 1 segundo por contrato e pregão (WIN, WDO e BIT), usadas no replay do RNEC Trade Terminal. Cada arquivo é um CSV compactado, sem cabeçalho:<br>
+<small>contrato, data UTC, data de Brasília, ms, abertura, máxima, mínima, fechamento, volume, volume, negócios, 0, real [, BID, ASK]</small></p>
+<p><select id="c"></select> <small id="i"></small></p><ul id="d"></ul>
+<script>
+const repo = 'rnec/RNECMarketData', $ = (id) => document.getElementById(id);
+fetch(`https://raw.githubusercontent.com/${repo}/main/indice.json`).then((r) => r.json()).then((ind) => {
+  const sel = $('c');
+  for (const c of Object.keys(ind.contratos).sort()) sel.add(new Option(c, c));
+  const ver = () => {
+    const dias = Object.entries(ind.contratos[sel.value]).sort().reverse();
+    $('i').textContent = `${dias.length} pregões`;
+    $('d').innerHTML = dias.map(([d, x]) => `<li><a href="https://github.com/${repo}/releases/download/dias-${d.slice(0, 7)}/${sel.value}_${d}.csv.gz">${d.split('-').reverse().join('/')}</a>${x.q ? ' <small>BID/ASK</small>' : ''}</li>`).join('');
+  };
+  sel.onchange = ver; ver();
+}).catch(() => { $('i').textContent = 'Índice ainda não publicado.'; });
+</script></body></html>
