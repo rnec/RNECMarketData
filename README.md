@@ -1,2 +1,7 @@
 # RNECMarketData
-Histórico de 1 s por contrato e pregão (WIN, WDO, BIT) para replay no RNEC Trade Terminal
+
+Barras de 1 s por contrato e pregao (WIN, WDO, BIT) para o replay do RNEC Trade Terminal.
+
+- Indice: `indice.json`
+- Arquivos: Releases `dias-AAAA-MM`
+- Pagina: https://rnec.github.io/RNECMarketData/
